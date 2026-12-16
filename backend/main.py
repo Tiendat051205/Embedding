@@ -1,7 +1,8 @@
 """FastAPI REST API for Project 9: Hardware-Accelerated Media Transcoding Server (Raspberry Pi 4)."""
 
 from __future__ import annotations
-
+from fastapi.staticfiles import StaticFiles
+from bench_api import router as bench_router
 import asyncio
 import logging
 import re
@@ -356,7 +357,10 @@ async def download_transcoded_video(
         media_type="video/mp4",
         headers=headers,
     )
-
+app.include_router(bench_router)    
+STATIC_DIR = Path(__file__).parent / "static"
+if STATIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
 
 if __name__ == "__main__":
     uvicorn.run(

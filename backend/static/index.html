@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Transcoder · Raspberry Pi 4</title>
+<style>
+:root{--ink:#142821;--mute:#465e59;--green:#14664f;--dark:#133b32;--mint:#9ef0d1;--leaf:#e8f2ed;--bd:#d4e1db;--bg:#f2f6f4;--warn:#b4571b;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--dark);color:#fff;padding:28px 32px 26px}
+.top{max-width:1280px;margin:0 auto;display:flex;gap:24px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+h1{margin:0 0 6px;font-size:30px;line-height:1.2;letter-spacing:-.01em}
+header p{margin:0;color:#d6ebe2;max-width:70ch}
+.srv{display:flex;align-items:center;gap:10px;font-size:13px;color:#d6ebe2}
+.srv input{background:#0e2e27;border:1px solid #2f6a5a;color:#fff;border-radius:8px;padding:7px 10px;width:230px;font:inherit}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:600;background:#2a1b19;color:#ffb4a9}
+.pill:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.on{background:#0f4a3b;color:var(--mint)}
+main{max-width:1280px;margin:24px auto 56px;padding:0 24px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px}
+.col{display:grid;gap:20px;align-content:start}
+.full{grid-column:1/-1}
+.card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:20px 22px}
+h2{margin:0 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2 small{font-size:13px;font-weight:500;color:var(--mute)}
+.drop{display:flex;gap:14px;align-items:center;border:1.5px dashed #80ac9d;border-radius:12px;padding:16px;cursor:pointer;background:var(--leaf)}
+.drop.hot{background:#d3eadf;border-color:var(--green)}
+.drop:focus-within{outline:3px solid var(--mint)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.ext{background:var(--green);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;font-size:13px}
+.drop b{display:block;word-break:break-all}
+.drop span{color:var(--mute);font-size:13px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.mode{border:1.5px solid var(--bd);border-radius:12px;padding:12px 14px;cursor:pointer;display:block}
+.mode:has(input:checked){border-color:var(--green);background:var(--leaf)}
+.mode:has(input:focus-visible){outline:3px solid var(--mint)}
+.mode input{margin-right:8px;accent-color:var(--green)}
+.mode code{display:block;color:var(--mute);margin-left:24px;font-size:13px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:#0f5441}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--green);border:1px solid var(--green);padding:6px 12px;font-size:13px}
+.frm{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.msg{font-size:14px;color:var(--mute)}.msg.bad{color:var(--bad)}.msg.ok{color:var(--green)}
+.bar{height:10px;background:var(--leaf);border-radius:9px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .5s}
+.bar.up i{background:#5fb897}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row b{word-break:break-all}
+.tag{background:var(--dark);color:var(--mint);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);margin:0}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--mute);padding:6px 10px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #edf3f0;vertical-align:middle}
+td.n{word-break:break-all;min-width:140px}
+tr:last-child td{border:0}
+.st{border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.st.Pending{background:#eef0ef;color:var(--mute)}.st.Processing{background:#fdf0d8;color:var(--warn)}.st.Completed{background:#d8f1e5;color:var(--green)}.st.Failed{background:#fbe0dc;color:var(--bad)}
+a.lk,button.lk{background:none;border:0;color:var(--green);font:inherit;font-weight:600;cursor:pointer;padding:0;text-decoration:none}
+a.lk:hover,button.lk:hover{text-decoration:underline}
+.err{margin-top:12px;background:#fbe0dc;color:#7d1a13;border-radius:10px;padding:10px 12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.tel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tel>div{background:var(--leaf);border-radius:10px;padding:10px 12px}
+.tel .w{grid-column:1/-1}
+.tel small{color:var(--mute);display:block}
+.tel strong{font-size:22px;font-variant-numeric:tabular-nums}
+.tel strong.warm{color:var(--warn)}.tel strong.hot{color:var(--bad)}
+.tel .bar{height:6px;margin:6px 0 0;background:#fff}
+video{width:100%;aspect-ratio:16/9;background:#0e1a17;border-radius:10px;display:block}
+.pt{margin:10px 0 0;font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute)}
+select{font:inherit;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;max-width:100%}
+.bt th:not(:first-child),.bt td:not(:first-child){text-align:right}
+.bt input{width:90px;text-align:right;font:inherit;border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+.bt input:focus{outline:2px solid var(--mint);border-color:var(--green)}
+.sum{margin:12px 0 0;font-weight:600;color:var(--green)}
+.hint{margin:6px 0 0;font-size:13px;color:var(--mute)}.hint.bad{color:var(--bad)}
+#trim{margin:14px 0 0}#pv{max-height:240px;margin-bottom:10px}
+.tr{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tr label{display:flex;gap:6px;align-items:center;font-size:14px}
+.tr input{width:84px;font:inherit;border:1px solid var(--bd);border-radius:6px;padding:5px 8px}
+.rng{position:relative;height:8px;background:var(--leaf);border-radius:6px;margin-top:12px;overflow:hidden}.rng i{position:absolute;top:0;bottom:0;background:var(--green);border-radius:6px}
+td small{color:var(--mute)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:0 14px}header{padding:22px 16px}h1{font-size:24px}.srv input{width:100%}.srv{width:100%;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div>
+    <h1>Hardware-Accelerated Media Transcoding Server</h1>
+    <p>Transcode video at home on a Raspberry Pi 4 and compare HW (h264_v4l2m2m) with SW (libx264) encoding (so sánh mã hóa phần cứng và phần mềm).</p>
+  </div>
+  <label class="srv">API server <input id="api" spellcheck="false" aria-label="API server address"><span id="on" class="pill">Offline</span></label>
+</div></header>
+
+<main>
+<div class="col">
+  <section class="card">
+    <h2>New job <small>Tạo job mới</small></h2>
+    <label class="drop" id="dz"><input type="file" id="file" accept=".mp4,.mkv,.mov,.avi,.webm">
+      <span class="ext" id="ext">Video</span>
+      <div><b id="fn">Choose or drop a video</b><span id="fi">.mp4 .mkv .mov .avi .webm</span></div>
+    </label>
+    <div id="trim" hidden>
+      <video id="pv" controls preload="metadata"></video>
+      <div class="tr">
+        <label>Start <input id="ts" placeholder="0:00" inputmode="decimal" aria-label="Clip start"></label><button type="button" class="btn ghost" id="tsb">Use playhead</button>
+        <label>End <input id="te" placeholder="end" inputmode="decimal" aria-label="Clip end"></label><button type="button" class="btn ghost" id="teb">Use playhead</button>
+        <button type="button" class="btn ghost" id="tpv">Preview clip</button>
+      </div>
+      <div class="rng"><i id="ri"></i></div>
+      <p class="hint" id="tinfo">Trim (cắt đoạn): leave Start and End empty to transcode the whole video.</p>
+    </div>
+    <div class="modes">
+      <label class="mode"><input type="radio" name="m" value="hw" checked><b>HW · Hardware</b><code>h264_v4l2m2m</code></label>
+      <label class="mode"><input type="radio" name="m" value="sw"><b>SW · Software</b><code>libx264</code></label>
+    </div>
+    <div class="bar up" id="upb" hidden><i style="width:0"></i></div>
+    <div class="frm"><button class="btn" id="go" disabled>Start transcoding</button><span class="msg" id="msg">The worker runs one job at a time; others wait in the queue.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Running job <small>Job đang xử lý</small></h2>
+    <div id="run"><p class="empty">Connecting…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Transcode queue <small id="qc">Hàng đợi chuyển mã</small></h2>
+    <div class="tw"><table><thead><tr><th>Job</th><th>Video</th><th>Mode</th><th>Status</th><th>Progress</th><th>Result</th></tr></thead><tbody id="q"></tbody></table></div>
+    <div class="err" id="eb" hidden></div>
+  </section>
+</div>
+
+<div class="col">
+  <section class="card">
+    <h2>Raspberry Pi 4 <small>Nhiệt độ · CPU · RAM</small></h2>
+    <div class="tel">
+      <div><small>Temperature</small><strong id="tv">–</strong><div class="bar"><i id="tb" style="width:0"></i></div></div>
+      <div><small>CPU</small><strong id="cv">–</strong><div class="bar"><i id="cb" style="width:0"></i></div></div>
+      <div><small>RAM</small><strong id="rv">–</strong><div class="bar"><i id="rb" style="width:0"></i></div></div>
+      <div><small>USB storage free</small><strong id="sv">–</strong><div class="bar"><i id="sb" style="width:0"></i></div></div>
+      <div class="w"><small id="sp">Storage path</small><small id="tw"></small></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Result video <small>Video kết quả</small></h2>
+    <video id="vid" controls preload="metadata"></video>
+    <div class="pt"><span id="pt">Pick “Play” on a completed job.</span><a class="lk" id="dl" hidden>Download MP4</a></div>
+  </section>
+</div>
+
+<section class="card full">
+  <h2>HW vs SW benchmark <small>So sánh HW / SW</small></h2>
+  <div class="frm" style="margin-bottom:12px">
+    <label>Video <select id="bs"></select></label>
+    <button class="btn ghost" id="csv">Export CSV</button>
+  </div>
+  <div class="tw"><table class="bt"><thead><tr><th>Metric (chỉ số)</th><th>HW · V4L2 M2M</th><th>SW · libx264</th></tr></thead><tbody id="bt"></tbody></table></div>
+  <p class="sum" id="sum"></p>
+  <p class="hint">FPS and encode time come from the API. CPU and temperature are averaged from samples this page takes while a job runs, so keep it open during a benchmark. Power is typed in from your USB-C meter and saved on the server. PSNR and VMAF are computed on the Pi against the source video: press Measure once the queue is idle (VMAF can take a few minutes).</p>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fs=s=>s==null?'–':s.toFixed(1)+' s';
+let API=L('api',null)||`http://${location.hostname||'localhost'}:8000`,jobs=[],file=null,st=L('st',{}),bm={},bmOK=true,lastDone='',online=false;
+$('#api').value=API;
+$('#api').onchange=e=>{API=e.target.value.trim().replace(/\/+$/,'');S('api',API);lastDone='';refresh()};
+
+async function j(p){const r=await fetch(API+p);if(!r.ok)throw new Error(r.status);return r.json()}
+function setOn(b){online=b;const e=$('#on');e.textContent=b?'Pi online':'Offline';e.className='pill'+(b?' on':'')}
+
+async function refresh(){
+  try{jobs=await j('/api/jobs');setOn(true)}catch{setOn(false)}
+  try{bm=await j('/api/benchmarks');bmOK=true}catch{bmOK=false}
+  drawRun();drawQ();
+  const sig=jobs.filter(x=>x.status==='Completed').map(x=>x.id).join()+JSON.stringify(bm);
+  if(sig!==lastDone&&!(document.activeElement&&document.activeElement.closest('#bt'))){lastDone=sig;buildSel()}
+}
+async function tick(){await refresh();setTimeout(tick,jobs.some(x=>x.status==='Pending'||x.status==='Processing')?1000:3000)}
+
+function drawRun(){
+  const r=jobs.find(x=>x.status==='Processing'),p=jobs.filter(x=>x.status==='Pending').length;
+  $('#run').innerHTML=r?`<div class="row"><b>${esc(r.original_filename)}</b><span class="tag">${r.mode.toUpperCase()}</span></div>
+  <div class="bar" role="progressbar" aria-valuenow="${r.progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${r.progress}%"></i></div>
+  <div class="meta"><span>${r.progress.toFixed(1)}%</span><span>${r.fps.toFixed(1)} FPS</span><span>${fs(r.elapsed_sec)} elapsed</span><span>Length ${fs(r.duration_sec)}</span><span>${p} waiting</span></div>`
+  :`<p class="empty">${online?(p?p+' job(s) waiting for the worker.':'No job is running. Upload a video to start.'):'Cannot reach the API at '+esc(API)+'. Check the server address at the top.'}</p>`;
+}
+const cl=x=>x.trim_start||x.trim_end!=null?`<br><small>Clip ${ft(x.trim_start||0)} to ${x.trim_end!=null?ft(x.trim_end):'end'}</small>`:'';
+function drawQ(){
+  $('#q').innerHTML=jobs.length?jobs.map(x=>{
+    const act=x.status==='Completed'?`<button class="lk" data-p="${x.id}">Play</button> · <a class="lk" href="${esc(API)}/api/download/${x.id}?download=true">Download</a>`
+      :x.status==='Failed'?`<button class="lk" data-e="${x.id}">View error</button>`:x.status==='Processing'?'Encoding…':'Waiting';
+    const pr=x.status==='Processing'?x.progress.toFixed(0)+'%':x.status==='Completed'?'100%':'–';
+    return `<tr><td>#${x.id.slice(0,6)}</td><td class="n">${esc(x.original_filename)}${cl(x)}</td><td>${x.mode.toUpperCase()}</td><td><span class="st ${x.status}">${x.status}</span></td><td>${pr}</td><td>${act}</td></tr>`}).join('')
+    :`<tr><td colspan="6" class="empty">No jobs yet.</td></tr>`;
+  $('#qc').textContent=jobs.length+(jobs.length===1?' job':' jobs');
+}
+$('#q').onclick=e=>{
+  const p=e.target.dataset.p,er=e.target.dataset.e;
+  if(p){const x=jobs.find(k=>k.id===p);$('#vid').src=API+'/api/download/'+p;$('#vid').play().catch(()=>{});
+    $('#pt').textContent=`#${p.slice(0,6)} · ${x.original_filename} · ${x.mode.toUpperCase()}`;const d=$('#dl');d.hidden=false;d.href=API+'/api/download/'+p+'?download=true'}
+  if(er){const x=jobs.find(k=>k.id===er),b=$('#eb');b.hidden=false;b.textContent=x.error_message||'No error message recorded.'}
+};
+
+async function metrics(){
+  try{
+    const m=await j('/api/metrics'),t=m.temperature_c,s=m.storage;
+    const set=(a,v,t2,pct)=>{$('#'+a+'v').textContent=t2;$('#'+a+'b').style.width=Math.max(0,Math.min(100,pct))+'%'};
+    set('t',t,t==null?'–':t.toFixed(1)+' °C',(t||0)/85*100);
+    $('#tv').className=t>=80?'hot':t>=70?'warm':'';
+    set('c',0,m.cpu_percent+'%',m.cpu_percent);
+    set('r',0,`${(m.ram_used_mb/1024).toFixed(1)} / ${(m.ram_total_mb/1024).toFixed(1)} GB`,m.ram_percent);
+    set('s',0,`${s.free_gb} GB`,s.used_percent);
+    $('#sp').textContent=`${s.path} · ${s.used_percent}% of ${s.total_gb} GB used`;
+    $('#tw').textContent=m.temperature_warning||'';
+    const r=jobs.find(x=>x.status==='Processing');
+    if(r){const a=st[r.id]||(st[r.id]={n:0,cpu:0,t:0,tn:0});a.n++;a.cpu+=m.cpu_percent;if(t!=null){a.t+=t;a.tn++}S('st',st)}
+  }catch{}
+  setTimeout(metrics,2000);
+}
+
+function buildSel(){
+  const s=$('#bs'),cur=s.value,names=[...new Set(jobs.filter(x=>x.status==='Completed').map(x=>x.original_filename))];
+  s.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');
+  if(names.includes(cur))s.value=cur;
+  drawBench();
+}
+function drawBench(){
+  const n=$('#bs').value,pick=m=>jobs.find(x=>x.status==='Completed'&&x.original_filename===n&&x.mode===m),H=pick('hw'),W=pick('sw');
+  if(!n){$('#bt').innerHTML='<tr><td colspan="3" class="empty">Complete a job to start. Run the same video in HW and SW to compare.</td></tr>';$('#sum').textContent='';return}
+  const av=(x,k,c)=>{const a=x&&st[x.id];return a&&a[c]?(a[k]/a[c]).toFixed(1):'–'};
+  const B=x=>(x&&bm[x.id])||{};
+  const num=(x,k)=>B(x)[k]!=null?B(x)[k].toFixed(2):'–';
+  const inp=x=>x?`<input data-j="${x.id}" inputmode="decimal" placeholder="W" value="${B(x).power_w??''}" aria-label="USB-C power in watts">`:'–';
+  const en=x=>{const w=B(x).power_w;return x&&w&&x.elapsed_sec?(w*x.elapsed_sec).toFixed(0):'–'};
+  const ef=x=>{const w=B(x).power_w;return x&&w?(x.fps/w).toFixed(2):'–'};
+  const qb=x=>{if(!x)return '–';const b=B(x),run=b.quality_status==='Running';return `<button class="btn ghost" data-q="${x.id}"${run?' disabled':''}>${run?'Measuring…':b.psnr!=null?'Re-measure':'Measure'}</button>${b.quality_error?`<div class="hint">${esc(b.quality_error)}</div>`:''}`};
+  const R=[['Throughput, FPS (tốc độ)',x=>x?x.fps.toFixed(1):'–'],['Total encode time, s (thời gian nén)',x=>x&&x.elapsed_sec!=null?x.elapsed_sec.toFixed(1):'–'],
+    ['CPU load, % (tải CPU)',x=>av(x,'cpu','n')],['Pi temperature, °C (nhiệt độ)',x=>av(x,'t','tn')],
+    ['USB-C power, W (công suất)',inp],['Energy for this video, J (năng lượng)',en],['Efficiency, FPS per W (hiệu suất)',ef],
+    ['PSNR, dB',x=>num(x,'psnr')],['VMAF, score (điểm)',x=>num(x,'vmaf')]];
+  $('#bt').innerHTML=R.map(r=>`<tr><td>${r[0]}</td><td>${r[1](H)}</td><td>${r[1](W)}</td></tr>`).join('')+`<tr class="nq"><td>Quality check (PSNR + VMAF)</td><td>${qb(H)}</td><td>${qb(W)}</td></tr>`;
+  const sm=$('#sum');
+  if(H&&W&&H.elapsed_sec&&W.elapsed_sec){const r=W.elapsed_sec/H.elapsed_sec;sm.textContent=r>=1?`HW finished ${r.toFixed(2)}× faster than SW.`:`HW finished ${(1/r).toFixed(2)}× slower than SW.`}
+  else sm.textContent=`Only ${H?'HW':'SW'} has finished for this video. Run it in ${H?'SW':'HW'} mode too to compare.`;
+  if(!bmOK)sm.textContent='Backend is missing bench_api.py, so power, PSNR and VMAF cannot be saved or measured.';
+}
+$('#bs').onchange=drawBench;
+$('#bt').onchange=async e=>{const id=e.target.dataset.j;if(!id)return;const v=e.target.value.trim().replace(',','.'),w=v===''?null:Number(v);
+  if(w!==null&&!(w>=0&&w<=100)){e.target.value='';return}
+  try{const r=await fetch(API+'/api/jobs/'+id+'/power',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({power_w:w})});if(!r.ok)throw 0;(bm[id]=bm[id]||{}).power_w=w;drawBench()}
+  catch{$('#sum').textContent='Could not save the power reading. Is bench_api.py installed on the backend?'}};
+$('#bt').onclick=async e=>{const id=e.target.dataset.q;if(!id)return;e.target.disabled=true;
+  try{const r=await fetch(API+'/api/jobs/'+id+'/quality',{method:'POST'});if(!r.ok){let d='Could not start the measurement.';try{d=(await r.json()).detail||d}catch{}throw new Error(d)}await refresh()}
+  catch(er){$('#sum').textContent=er.message;e.target.disabled=false}};
+$('#csv').onclick=()=>{
+  const rows=[...document.querySelectorAll('#bt tr:not(.nq),.bt thead tr')].map(tr=>[...tr.children].map(c=>{const i=c.querySelector('input');return '"'+(i?i.value:c.textContent).replace(/"/g,'""')+'"'}).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='benchmark_'+($('#bs').value||'results')+'.csv';a.click();URL.revokeObjectURL(a.href);
+};
+
+/* trim */
+const pv=$('#pv');let dur=null,url=null;
+const pt=v=>{v=v.trim().replace(',','.');if(!v)return null;const p=v.split(':');return p.length>3||p.some(x=>x===''||isNaN(x))?NaN:p.reduce((a,x)=>a*60+Number(x),0)};
+const ft=v=>{const m=Math.floor(v/60);return m+':'+(v-m*60).toFixed(1).padStart(4,'0')};
+const ok=b=>{$('#tsb').disabled=$('#teb').disabled=$('#tpv').disabled=!b};
+function trimInfo(){
+  const s=pt($('#ts').value),e=pt($('#te').value),i=$('#tinfo');let bad=null;
+  if(Number.isNaN(s)||Number.isNaN(e))bad='Use seconds, m:ss or h:mm:ss.';
+  else if(s!=null&&s<0)bad='Start must be 0 or later.';
+  else if(e!=null&&e<=(s||0))bad='End must be later than start.';
+  else if(dur&&s!=null&&s>=dur)bad='Start is past the end of the video.';
+  const a=s||0,b=e!=null?(dur?Math.min(e,dur):e):dur;
+  i.className='hint'+(bad?' bad':'');
+  i.textContent=bad||(s==null&&e==null?'Whole video will be transcoded.':`Only ${ft(a)} to ${b!=null?ft(b):'the end'}${b!=null?' ('+ft(b-a)+' long)':''} will be transcoded.`);
+  $('#ri').style.left=dur?Math.min(100,a/dur*100)+'%':'0';
+  $('#ri').style.width=dur&&!bad?Math.max(1,(b-a)/dur*100)+'%':'100%';
+  return bad?null:{s,e};
+}
+$('#ts').oninput=$('#te').oninput=trimInfo;
+$('#tsb').onclick=()=>{$('#ts').value=ft(pv.currentTime);trimInfo()};
+$('#teb').onclick=()=>{$('#te').value=ft(pv.currentTime);trimInfo()};
+$('#tpv').onclick=()=>{const t=trimInfo();if(t){pv.currentTime=t.s||0;pv.play()}};
+pv.onloadedmetadata=()=>{dur=pv.duration;ok(true);trimInfo()};
+pv.onerror=()=>{dur=null;ok(false);$('#tinfo').className='hint';$('#tinfo').textContent='This browser cannot preview this file type. Type the start and end times by hand.'};
+pv.ontimeupdate=()=>{const e=pt($('#te').value);if(e&&!Number.isNaN(e)&&!pv.paused&&pv.currentTime>=e)pv.pause()};
+$('#vid').onerror=()=>{$('#pt').textContent='The browser could not play this file. Use Download MP4 and open it in a media player.'};
+
+/* upload */
+const OK=['.mp4','.mkv','.mov','.avi','.webm'];
+function msg(t,c){const m=$('#msg');m.textContent=t;m.className='msg '+(c||'')}
+function pickFile(f){
+  if(!f)return;const e=(f.name.match(/\.[^.]+$/)||[''])[0].toLowerCase();
+  if(!OK.includes(e)){file=null;$('#go').disabled=true;return msg('Unsupported type “'+e+'”. Use '+OK.join(', ')+'.','bad')}
+  file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);dur=null;pv.src=url;$('#trim').hidden=false;$('#ts').value=$('#te').value='';ok(true);trimInfo();
+  $('#fn').textContent=f.name;$('#fi').textContent=(f.size/1048576).toFixed(1)+' MB';$('#ext').textContent=e.slice(1).toUpperCase();$('#go').disabled=false;msg('Ready to upload.');
+}
+$('#file').onchange=e=>pickFile(e.target.files[0]);
+const dz=$('#dz');
+['dragenter','dragover'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.add('hot')}));
+['dragleave','drop'].forEach(v=>dz.addEventListener(v,e=>{e.preventDefault();dz.classList.remove('hot')}));
+dz.addEventListener('drop',e=>pickFile(e.dataTransfer.files[0]));
+$('#go').onclick=()=>{
+  if(!file)return;const fd=new FormData(),b=$('#go'),pb=$('#upb');
+  const t=trimInfo();if(!t)return msg('Fix the trim range first.','bad');
+  fd.append('file',file);if(t.s)fd.append('start_sec',t.s);if(t.e!=null)fd.append('end_sec',t.e);fd.append('mode',document.querySelector('input[name=m]:checked').value);
+  b.disabled=true;pb.hidden=false;msg('Uploading…');
+  const x=new XMLHttpRequest();x.open('POST',API+'/api/transcode');
+  x.upload.onprogress=e=>{if(e.lengthComputable){pb.firstElementChild.style.width=(e.loaded/e.total*100)+'%';msg('Uploading '+Math.round(e.loaded/e.total*100)+'%')}};
+  x.onload=()=>{pb.hidden=true;
+    if(x.status===201){msg('Job queued. Watch its progress above.','ok');file=null;$('#file').value='';$('#fn').textContent='Choose or drop a video';$('#fi').textContent=OK.join(' ');$('#ext').textContent='Video';$('#trim').hidden=true;pv.removeAttribute('src');refresh()}
+    else{let d='Upload failed ('+x.status+').';try{d=JSON.parse(x.responseText).detail||d}catch{}msg(d,'bad');b.disabled=false}};
+  x.onerror=()=>{pb.hidden=true;b.disabled=false;msg('Cannot reach the server at '+API+'.','bad')};
+  x.send(fd);
+};
+tick();metrics();
+</script>
+</body>
+</html>
