@@ -1,5 +1,44 @@
 # Project 9: Hardware-Accelerated Media Transcoding Server (Backend)
 
+## Webcam streaming qua HLS
+
+Trên Raspberry Pi Linux, FFmpeg đọc webcam qua V4L2, mã hóa H.264 và tạo
+playlist HLS cùng các đoạn `.ts`. FastAPI phục vụ các file này qua HTTP.
+Trang `/stream.html` phát bằng HLS gốc của trình duyệt hoặc hls.js.
+
+Chạy server với một tiến trình Uvicorn như hướng dẫn bên dưới, sau đó mở
+`http://<PI_IP>:8000/` và chọn **Streaming** trên thanh điều hướng.
+Chọn HW, SW hoặc HW + SW, bấm **Bắt đầu** và **Dừng** để điều khiển webcam.
+Chế độ HW + SW đọc webcam một lần và tạo hai đầu ra HLS để xem cạnh nhau.
+Chuyển sang Dashboard sẽ đóng trình phát trên trang, phiên FFmpeg tiếp tục
+chạy cho đến khi bấm Dừng.
+
+Cấu hình webcam bằng biến môi trường hoặc file `.env` trong thư mục backend
+
+```dotenv
+WEBCAM_DEVICE=/dev/video0
+WEBCAM_SIZE=1280x720
+WEBCAM_FPS=30
+```
+
+Chọn thiết bị và độ phân giải mà webcam hỗ trợ. Có thể xem danh sách bằng
+`v4l2-ctl --list-devices` và `v4l2-ctl -d /dev/video0 --list-formats-ext`.
+Chế độ HW cần FFmpeg hỗ trợ `h264_v4l2m2m` và quyền truy cập thiết bị mã hóa.
+Trang phát cần truy cập CDN để tải hls.js nếu trình duyệt không hỗ trợ HLS gốc.
+
+Các API điều khiển nhận `POST /api/streams/start` với JSON `{"mode":"hw"}`,
+`{"mode":"sw"}` hoặc `{"mode":"both"}`, `POST /api/streams/stop` và
+`GET /api/streams/status`. Trạng thái gồm URL playlist theo chế độ khi sẵn
+sàng và số liệu FFmpeg của đầu ra video đầu tiên. Mỗi lần chỉ chạy một phiên
+webcam. Các đoạn HLS được lưu trong `STORAGE_DIR/live/` và xóa khi
+dừng phiên. Nếu FFmpeg không mở được camera, xem trường `error` trong status.
+
+Để so sánh HW và SW, chạy lần lượt với cùng cấu hình webcam. HLS có độ trễ do
+chia đoạn và bộ đệm trình duyệt. Đọc FPS từ FFmpeg trong status, không dùng
+tốc độ phát trên trình duyệt làm tốc độ mã hóa tối đa. Queue chuyển mã file
+vẫn có thể chạy đồng thời với webcam và ảnh hưởng số liệu, vì vậy hãy để
+queue rảnh khi đo.
+
 Backend REST API và Job Queue Worker (`Concurrency = 1`) cho hệ thống chuyển mã video tăng tốc phần cứng trên **Raspberry Pi 4 (Linux)**.
 
 ## Kiến trúc & Tính năng chính

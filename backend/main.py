@@ -3,6 +3,8 @@
 from __future__ import annotations
 from fastapi.staticfiles import StaticFiles
 from bench_api import router as bench_router
+from stream_api import router as stream_router
+from stream_manager import stream_manager
 import asyncio
 import logging
 import re
@@ -110,6 +112,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         logger.info("Shutting down Media Transcoding Server...")
+        stream_manager.stop()
         worker.stop()
 
 
@@ -358,6 +361,7 @@ async def download_transcoded_video(
         headers=headers,
     )
 app.include_router(bench_router)    
+app.include_router(stream_router)
 STATIC_DIR = Path(__file__).parent / "static"
 if STATIC_DIR.is_dir():
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")

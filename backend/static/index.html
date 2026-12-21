@@ -7,11 +7,20 @@
 <style>
 :root{--ink:#142821;--mute:#465e59;--green:#14664f;--dark:#133b32;--mint:#9ef0d1;--leaf:#e8f2ed;--bd:#d4e1db;--bg:#f2f6f4;--warn:#b4571b;--bad:#b3261e}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--dark);color:#fff;padding:28px 32px 26px}
 .top{max-width:1280px;margin:0 auto;display:flex;gap:24px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
 h1{margin:0 0 6px;font-size:30px;line-height:1.2;letter-spacing:-.01em}
 header p{margin:0;color:#d6ebe2;max-width:70ch}
+.navbar{background:var(--dark);border-top:1px solid #356558;padding:0 24px}
+.navlinks{max-width:1280px;margin:auto;display:flex;gap:8px}
+.navlinks a{color:#d6ebe2;text-decoration:none;padding:12px 16px;border-bottom:3px solid transparent;font-weight:600}
+.navlinks a[aria-current="page"]{color:var(--mint);border-color:var(--mint)}
+.stream-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;grid-column:1/-1}
+.stream-heading{grid-column:1/-1}
+.stream-grid video{margin-bottom:10px}
+@media(max-width:800px){.stream-grid{grid-template-columns:1fr}}
 .srv{display:flex;align-items:center;gap:10px;font-size:13px;color:#d6ebe2}
 .srv input{background:#0e2e27;border:1px solid #2f6a5a;color:#fff;border-radius:8px;padding:7px 10px;width:230px;font:inherit}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:600;background:#2a1b19;color:#ffb4a9}
@@ -92,8 +101,14 @@ td small{color:var(--mute)}
   </div>
   <label class="srv">API server <input id="api" spellcheck="false" aria-label="API server address"><span id="on" class="pill">Offline</span></label>
 </div></header>
+<nav class="navbar" aria-label="Điều hướng chính">
+  <div class="navlinks">
+    <a href="#dashboard" id="nav-dashboard">Dashboard</a>
+    <a href="#stream" id="nav-stream">Streaming</a>
+  </div>
+</nav>
 
-<main>
+<main id="dashboard-view">
 <div class="col">
   <section class="card">
     <h2>New job <small>Tạo job mới</small></h2>
@@ -160,6 +175,40 @@ td small{color:var(--mute)}
   <p class="sum" id="sum"></p>
   <p class="hint">FPS and encode time come from the API. CPU and temperature are averaged from samples this page takes while a job runs, so keep it open during a benchmark. Power is typed in from your USB-C meter and saved on the server. PSNR and VMAF are computed on the Pi against the source video: press Measure once the queue is idle (VMAF can take a few minutes).</p>
 </section>
+</main>
+
+<main id="stream-view" hidden>
+  <section class="card stream-heading">
+    <h2>Webcam streaming <small>So sánh HW và SW trực tiếp</small></h2>
+    <div class="frm">
+      <label>Chế độ
+        <select id="stream-mode">
+          <option value="both">HW + SW</option>
+          <option value="hw">HW · V4L2</option>
+          <option value="sw">SW · libx264</option>
+        </select>
+      </label>
+      <button class="btn" id="stream-start">Bắt đầu</button>
+      <button class="btn ghost" id="stream-stop">Dừng</button>
+    </div>
+    <p id="stream-message" class="msg" role="status">Đang đọc trạng thái…</p>
+    <p id="stream-stats" class="hint"></p>
+  </section>
+  <div class="stream-grid">
+    <section class="card" id="stream-hw-card">
+      <h2>Hardware <small>h264_v4l2m2m</small></h2>
+      <video id="stream-hw" controls autoplay muted playsinline></video>
+      <p class="hint" id="stream-hw-info">Chưa phát</p>
+    </section>
+    <section class="card" id="stream-sw-card">
+      <h2>Software <small>libx264</small></h2>
+      <video id="stream-sw" controls autoplay muted playsinline></video>
+      <p class="hint" id="stream-sw-info">Chưa phát</p>
+    </section>
+  </div>
+  <section class="card stream-heading">
+    <p class="hint">Hai đầu ra dùng chung một nguồn webcam. HLS có độ trễ do chia đoạn và bộ đệm. Số liệu FFmpeg bên trên phản ánh đầu ra video đầu tiên. Khi chạy đồng thời, tải CPU của SW có thể ảnh hưởng HW.</p>
+  </section>
 </main>
 
 <script>
@@ -320,5 +369,6 @@ $('#go').onclick=()=>{
 };
 tick();metrics();
 </script>
+<script src="/stream.js"></script>
 </body>
 </html>
