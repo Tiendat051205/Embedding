@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Transcoder · Raspberry Pi 4</title>
+<style>
+:root{--ink:#142821;--mute:#465e59;--green:#14664f;--dark:#133b32;--mint:#9ef0d1;--leaf:#e8f2ed;--bd:#d4e1db;--bg:#f2f6f4;--warn:#b4571b;--bad:#b3261e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--dark);color:#fff;padding:28px 32px 26px}
+.top{max-width:1280px;margin:0 auto;display:flex;gap:24px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+h1{margin:0 0 6px;font-size:30px;line-height:1.2;letter-spacing:-.01em}
+header p{margin:0;color:#d6ebe2;max-width:70ch}
+.navbar{background:var(--dark);border-top:1px solid #356558;padding:0 24px}
+.navlinks{max-width:1280px;margin:auto;display:flex;gap:8px}
+.navlinks a{color:#d6ebe2;text-decoration:none;padding:12px 16px;border-bottom:3px solid transparent;font-weight:600}
+.navlinks a[aria-current="page"]{color:var(--mint);border-color:var(--mint)}
+.stream-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;grid-column:1/-1}
+.stream-heading{grid-column:1/-1}
+.stream-grid video{margin-bottom:10px}
+@media(max-width:800px){.stream-grid{grid-template-columns:1fr}}
+.srv{display:flex;align-items:center;gap:10px;font-size:13px;color:#d6ebe2}
+.srv input{background:#0e2e27;border:1px solid #2f6a5a;color:#fff;border-radius:8px;padding:7px 10px;width:230px;font:inherit}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:600;background:#2a1b19;color:#ffb4a9}
+.pill:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.on{background:#0f4a3b;color:var(--mint)}
+main{max-width:1280px;margin:24px auto 56px;padding:0 24px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px}
+.col{display:grid;gap:20px;align-content:start}
+.full{grid-column:1/-1}
+.card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:20px 22px}
+h2{margin:0 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2 small{font-size:13px;font-weight:500;color:var(--mute)}
+.drop{display:flex;gap:14px;align-items:center;border:1.5px dashed #80ac9d;border-radius:12px;padding:16px;cursor:pointer;background:var(--leaf)}
+.drop.hot{background:#d3eadf;border-color:var(--green)}
+.drop:focus-within{outline:3px solid var(--mint)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.ext{background:var(--green);color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;font-size:13px}
+.drop b{display:block;word-break:break-all}
+.drop span{color:var(--mute);font-size:13px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.mode{border:1.5px solid var(--bd);border-radius:12px;padding:12px 14px;cursor:pointer;display:block}
+.mode:has(input:checked){border-color:var(--green);background:var(--leaf)}
+.mode:has(input:focus-visible){outline:3px solid var(--mint)}
+.mode input{margin-right:8px;accent-color:var(--green)}
+.mode code{display:block;color:var(--mute);margin-left:24px;font-size:13px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:#0f5441}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--green);border:1px solid var(--green);padding:6px 12px;font-size:13px}
+.frm{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.msg{font-size:14px;color:var(--mute)}.msg.bad{color:var(--bad)}.msg.ok{color:var(--green)}
+.bar{height:10px;background:var(--leaf);border-radius:9px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .5s}
+.bar.up i{background:#5fb897}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row b{word-break:break-all}
+.tag{background:var(--dark);color:var(--mint);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);margin:0}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--mute);padding:6px 10px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #edf3f0;vertical-align:middle}
+td.n{word-break:break-all;min-width:140px}
+tr:last-child td{border:0}
+.st{border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.st.Pending{background:#eef0ef;color:var(--mute)}.st.Processing{background:#fdf0d8;color:var(--warn)}.st.Completed{background:#d8f1e5;color:var(--green)}.st.Failed{background:#fbe0dc;color:var(--bad)}
+a.lk,button.lk{background:none;border:0;color:var(--green);font:inherit;font-weight:600;cursor:pointer;padding:0;text-decoration:none}
+a.lk:hover,button.lk:hover{text-decoration:underline}
+.err{margin-top:12px;background:#fbe0dc;color:#7d1a13;border-radius:10px;padding:10px 12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.tel{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tel>div{background:var(--leaf);border-radius:10px;padding:10px 12px}
+.tel .w{grid-column:1/-1}
+.tel small{color:var(--mute);display:block}
+.tel strong{font-size:22px;font-variant-numeric:tabular-nums}
+.tel strong.warm{color:var(--warn)}.tel strong.hot{color:var(--bad)}
+.tel .bar{height:6px;margin:6px 0 0;background:#fff}
+video{width:100%;aspect-ratio:16/9;background:#0e1a17;border-radius:10px;display:block}
+.pt{margin:10px 0 0;font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute)}
+select{font:inherit;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;max-width:100%}
+.bt th:not(:first-child),.bt td:not(:first-child){text-align:right}
+.bt input{width:90px;text-align:right;font:inherit;border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+.bt input:focus{outline:2px solid var(--mint);border-color:var(--green)}
+.sum{margin:12px 0 0;font-weight:600;color:var(--green)}
+.hint{margin:6px 0 0;font-size:13px;color:var(--mute)}.hint.bad{color:var(--bad)}
+#trim{margin:14px 0 0}#pv{max-height:240px;margin-bottom:10px}
+.tr{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tr label{display:flex;gap:6px;align-items:center;font-size:14px}
+.tr input{width:84px;font:inherit;border:1px solid var(--bd);border-radius:6px;padding:5px 8px}
+.rng{position:relative;height:8px;background:var(--leaf);border-radius:6px;margin-top:12px;overflow:hidden}.rng i{position:absolute;top:0;bottom:0;background:var(--green);border-radius:6px}
+td small{color:var(--mute)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:0 14px}header{padding:22px 16px}h1{font-size:24px}.srv input{width:100%}.srv{width:100%;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div>
+    <h1>Hardware-Accelerated Media Transcoding Server</h1>
+    <p>Transcode video at home on a Raspberry Pi 4 and compare HW (h264_v4l2m2m) with SW (libx264) encoding (so sánh mã hóa phần cứng và phần mềm).</p>
+  </div>
+  <span id="on" class="pill">Offline</span>
+</div></header>
+<nav class="navbar" aria-label="Điều hướng chính">
+  <div class="navlinks">
+    <a href="#dashboard" id="nav-dashboard">Dashboard</a>
+    <a href="#stream" id="nav-stream">Streaming</a>
+  </div>
+</nav>
+
+<main id="dashboard-view">
+<div class="col">
+  <section class="card">
+    <h2>New job <small>Tạo job mới</small></h2>
+    <label class="drop" id="dz"><input type="file" id="file" accept=".mp4,.mkv,.mov,.avi,.webm">
+      <span class="ext" id="ext">Video</span>
+      <div><b id="fn">Choose or drop a video</b><span id="fi">.mp4 .mkv .mov .avi .webm</span></div>
+    </label>
+    <div id="trim" hidden>
+      <video id="pv" controls preload="metadata"></video>
+      <div class="tr">
+        <label>Start <input id="ts" placeholder="0:00" inputmode="decimal" aria-label="Clip start"></label><button type="button" class="btn ghost" id="tsb">Use playhead</button>
+        <label>End <input id="te" placeholder="end" inputmode="decimal" aria-label="Clip end"></label><button type="button" class="btn ghost" id="teb">Use playhead</button>
+        <button type="button" class="btn ghost" id="tpv">Preview clip</button>
+      </div>
+      <div class="rng"><i id="ri"></i></div>
+      <p class="hint" id="tinfo">Trim (cắt đoạn): leave Start and End empty to transcode the whole video.</p>
+    </div>
+    <div class="modes">
+      <label class="mode"><input type="radio" name="m" value="hw" checked><b>HW · Hardware</b><code>h264_v4l2m2m</code></label>
+      <label class="mode"><input type="radio" name="m" value="sw"><b>SW · Software</b><code>libx264</code></label>
+      <label class="mode"><input type="radio" name="m" value="both"><b>HW + SW</b><code>benchmark: tạo 2 job</code></label>
+    </div>
+    <div class="frm" style="margin-bottom:12px"><label>Độ phân giải <select id="res"><option value="0">Gốc (source)</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></label> <label>Bitrate <select id="br"><option value="0">Mặc định</option><option value="1000">1 Mbps</option><option value="2000">2 Mbps</option><option value="4000">4 Mbps</option><option value="8000">8 Mbps</option></select></label></div>
+    <div class="bar up" id="upb" hidden><i style="width:0"></i></div>
+    <div class="frm"><button class="btn" id="go" disabled>Start transcoding</button><span class="msg" id="msg">The worker runs one job at a time; others wait in the queue.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Running job <small>Job đang xử lý</small></h2>
+    <div id="run"><p class="empty">Connecting…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Transcode queue <small id="qc">Hàng đợi chuyển mã</small></h2>
+    <div class="tw"><table><thead><tr><th>Job</th><th>Video</th><th>Mode</th><th>Status</th><th>Progress</th><th>Result</th></tr></thead><tbody id="q"></tbody></table></div>
+    <button class="btn ghost" id="more" hidden style="margin-top:10px"></button>
+    <div class="err" id="eb" hidden></div>
+  </section>
+</div>
+
+<div class="col">
+  <section class="card">
+    <h2>Raspberry Pi 4 <small>Nhiệt độ · CPU · RAM · Công suất</small></h2>
+    <div class="tel">
+      <div><small>Temperature</small><strong id="tv">–</strong><div class="bar"><i id="tb" style="width:0"></i></div></div>
+      <div><small>CPU</small><strong id="cv">–</strong><div class="bar"><i id="cb" style="width:0"></i></div></div>
+      <div><small>RAM</small><strong id="rv">–</strong><div class="bar"><i id="rb" style="width:0"></i></div></div>
+      <div><small>USB storage free</small><strong id="sv">–</strong><div class="bar"><i id="sb" style="width:0"></i></div></div>
+      <div class="w"><small>Power (estimated · ước lượng)</small><strong id="pw">–</strong><small id="pm"></small></div>
+      <div class="w"><small id="sp">Storage path</small><small id="tw"></small></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Result video <small>Video kết quả</small></h2>
+    <video id="vid" controls preload="metadata"></video>
+    <div class="pt"><span id="pt">Pick “Play” on a completed job.</span><a class="lk" id="dl" hidden>Download MP4</a></div>
+  </section>
+</div>
+
+<section class="card full">
+  <h2>HW vs SW benchmark <small>So sánh HW / SW</small></h2>
+  <div class="frm" style="margin-bottom:12px">
+    <label>Video <select id="bs"></select></label>
+    <button class="btn ghost" id="csv">Export CSV</button>
+    <button class="btn ghost" id="rep">Tải báo cáo (.md)</button>
+  </div>
+  <div class="tw"><table class="bt"><thead><tr><th>Metric (chỉ số)</th><th>HW · V4L2 M2M</th><th>SW · libx264</th></tr></thead><tbody id="bt"></tbody></table></div>
+  <p class="sum" id="sum"></p>
+  <p class="hint">FPS, time, CPU, temperature and power are recorded on the Pi for each job. Power is an <b>estimate from CPU load</b> (ước lượng), not a measurement: it does not see the hardware encoder, USB disk or webcam, so HW power is likely underestimated. Run one job at a time with streaming stopped. PSNR and VMAF: press Measure when the queue is idle.</p>
+</section>
+</main>
+
+<main id="stream-view" hidden>
+  <section class="card stream-heading">
+    <h2>Webcam streaming <small>So sánh HW và SW trực tiếp</small></h2>
+    <div class="frm">
+      <label>Chế độ
+        <select id="stream-mode">
+          <option value="both">HW + SW</option>
+          <option value="hw">HW · V4L2</option>
+          <option value="sw">SW · libx264</option>
+        </select>
+      </label>
+      <label>Độ phân giải <select id="stream-res"><option value="0">Gốc (source)</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></label> <label>Bitrate <select id="stream-br"><option value="0">Mặc định</option><option value="1000">1 Mbps</option><option value="2000">2 Mbps</option><option value="4000">4 Mbps</option><option value="8000">8 Mbps</option></select></label>
+      <button class="btn" id="stream-start">Bắt đầu</button>
+      <button class="btn ghost" id="stream-stop">Dừng</button>
+    </div>
+    <p id="stream-message" class="msg" role="status">Đang đọc trạng thái…</p>
+    <p id="stream-stats" class="hint"></p>
+  </section>
+  <div class="stream-grid">
+    <section class="card" id="stream-hw-card">
+      <h2>Hardware <small>h264_v4l2m2m</small></h2>
+      <video id="stream-hw" controls autoplay muted playsinline></video>
+      <p class="hint" id="stream-hw-info">Chưa phát</p>
+    </section>
+    <section class="card" id="stream-sw-card">
+      <h2>Software <small>libx264</small></h2>
+      <video id="stream-sw" controls autoplay muted playsinline></video>
+      <p class="hint" id="stream-sw-info">Chưa phát</p>
+    </section>
+  </div>
+  <section class="card stream-heading">
+    <p class="hint">Hai đầu ra dùng chung một nguồn webcam. HLS có độ trễ do chia đoạn và bộ đệm. Số liệu FFmpeg bên trên phản ánh đầu ra video đầu tiên. Khi chạy đồng thời, tải CPU của SW có thể ảnh hưởng HW.</p>
+  </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
